@@ -1,0 +1,34 @@
+name: Imaging pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "run_pipeline.py"
+      - "requirements.txt"
+      - ".github/workflows/pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run pipeline (phantom -> denoise -> segment -> metrics)
+        run: python run_pipeline.py
+      - name: Commit figures and results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images results
+          git diff --cached --quiet || git commit -m "Update figures and results from pipeline run"
+          git push
